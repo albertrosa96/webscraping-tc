@@ -22,7 +22,7 @@ today <- Sys.time() |>
 infodolar <- table[[1]] |>
   clean_names() |> 
   transmute(
-    date = Sys.Date(),
+    date = today,
     time = Sys.time(),
     entidad = str_squish(entidad),
     compra = str_extract(compra, "\\$\\d+(\\.\\d+)?") |> readr::parse_number(),

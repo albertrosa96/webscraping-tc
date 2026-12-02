@@ -22,13 +22,12 @@ today <- Sys.time() |>
 infodolar <- table[[1]] |>
   clean_names() |> 
   transmute(
-    date = today,
+    date = Sys.Date(),
     time = Sys.time(),
     entidad = str_squish(entidad),
     compra = str_extract(compra, "\\$\\d+(\\.\\d+)?") |> readr::parse_number(),
     venta = str_extract(venta, "\\$\\d+(\\.\\d+)?") |> readr::parse_number(),
   )
-
 
 
 csv_file <- glue("data/infodolar/csv/{today}.csv")
@@ -46,3 +45,9 @@ all <- list.files("data/infodolar/rds", full.names = TRUE, pattern = "\\d{4}") |
 log_info("Save all data")
 write_csv(all, "data/infodolar/_historico_infodolar.csv", na = "")
 saveRDS(all, "data/infodolar/_historico_infodolar.rds")
+
+
+bancos_hoy <- readRDS(
+  "data/from_banks/rds/2026-12-02.rds"
+)
+

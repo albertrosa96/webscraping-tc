@@ -47,7 +47,4 @@ write_csv(all, "data/infodolar/_historico_infodolar.csv", na = "")
 saveRDS(all, "data/infodolar/_historico_infodolar.rds")
 
 
-bancos_hoy <- readRDS(
-  "data/from_banks/rds/2026-12-02.rds"
-)
 

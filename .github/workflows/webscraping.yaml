@@ -1,6 +1,7 @@
 on:
   schedule:
-    - cron: '0 7 * * *'
+    - cron: '30 9 * * *'
+      timezone: 'America/Santo_Domingo'
   workflow_dispatch:
 
 name: Run Webscraping

@@ -14,20 +14,22 @@ table <- read_html("https://www.infodolar.com.do/") |>
   html_table(trim = TRUE, header = TRUE)
 
 log_info("Prepare table")
+today <- Sys.time() |>
+  with_tz(tzone = "America/Santo_Domingo") |>
+  floor_date("day") |>
+  as.Date()
+
 infodolar <- table[[1]] |>
   clean_names() |> 
   transmute(
-    date = Sys.Date(),
+    date = today,
     time = Sys.time(),
     entidad = str_squish(entidad),
     compra = str_extract(compra, "\\$\\d+(\\.\\d+)?") |> readr::parse_number(),
     venta = str_extract(venta, "\\$\\d+(\\.\\d+)?") |> readr::parse_number(),
   )
 
-today <- Sys.time() |>
-  with_tz(tzone = "America/Santo_Domingo") |>
-  floor_date("day") |>
-  as.Date()
+
 
 csv_file <- glue("data/infodolar/csv/{today}.csv")
 rds_file <- glue("data/infodolar/rds/{today}.rds")

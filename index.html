@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cotizaciones Cambiarias</title>
+  <style>
+    html, body { margin: 0; background: #f3f3f3; }
+    #visor { max-width: 900px; margin: 0 auto; padding: 12px; }
+    #visor canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0 auto 12px;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, .15);
+    }
+    #mensaje {
+      font-family: "Segoe UI", Arial, sans-serif;
+      text-align: center;
+      color: #555;
+      padding: 40px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="visor">
+    <div id="mensaje">Cargando reporte…</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    // Nombre del PDF en el repositorio (debe estar en la misma carpeta que este index.html)
+    const ARCHIVO_PDF = "Sondeo mercado cambiario.pdf";
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    // ?v=... evita que el navegador muestre una versión vieja guardada en caché
+    const url = encodeURI(ARCHIVO_PDF) + "?v=" + Date.now();
+    const visor = document.getElementById("visor");
+    const mensaje = document.getElementById("mensaje");
+
+    pdfjsLib.getDocument(url).promise.then(async (pdf) => {
+      mensaje.remove();
+      const escala = 2 * (window.devicePixelRatio || 1); // alta resolución para que se lea nítido
+
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const pagina = await pdf.getPage(n);
+        const viewport = pagina.getViewport({ scale: escala });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        visor.appendChild(canvas);
+        await pagina.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      }
+    }).catch(() => {
+      mensaje.textContent = "No se pudo cargar el reporte. Intente de nuevo en unos minutos.";
+    });
+  </script>
+</body>
+</html>

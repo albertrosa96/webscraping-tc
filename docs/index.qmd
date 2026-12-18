@@ -45,12 +45,14 @@ holidays <- read.csv(here("data/holidays.csv")) |>
 
 ```{r current_date_params, echo=FALSE}
 current_date <- today_in_dr()
-day_of_week <- weekdays(current_date)
+day_of_week <- lubridate::wday(current_date)
 benchmark_lag <- dplyr::case_when(
-  day_of_week == "Monday" ~ 3,
-  day_of_week == "Sunday" ~ 2,
+  day_of_week == 2L ~ 3,
+  day_of_week == 1L ~ 2,
   TRUE ~ 1
 )
+
+if (current_date == "2025-11-24") benchmark_lag <- 4
 
 benchmark_label <- ifelse(benchmark_lag == 1, "ayer", "el viernes")
 
@@ -99,6 +101,75 @@ current_summary <- current_data |>
     across(-c(entidad, date, lag_date, tipo_entidad, subgrupo_entidad), \(x) mean(x, na.rm = TRUE)),
     n_banks = n()
   )
+
+# Promedios generales publicados: referencia fija del informe anterior.
+report_date <- as.Date(current_date)
+reference_date <- report_date - benchmark_lag
+
+# No mezclar observaciones de fechas distintas ni publicar datos antiguos.
+if (nrow(current_data) == 0L ||
+    anyNA(current_data$date) ||
+    !all(current_data$date == report_date) ||
+    max(historico_bank$date) != report_date ||
+    max(historico_infodolar$date) != report_date) {
+  stop("Los datos de bancos e Infodolar no corresponden a la fecha del informe.")
+}
+
+ruta_publicados <- here("data/historico_promedios_publicados.csv")
+publicados <- readr::read_csv(
+  ruta_publicados,
+  col_types = readr::cols(
+    date = readr::col_date(), buy = readr::col_double(),
+    sell = readr::col_double()
+  )
+)
+
+if (anyNA(publicados$date) || anyDuplicated(publicados$date) ||
+    any(!is.finite(publicados$buy) | !is.finite(publicados$sell))) {
+  stop("Revisar fechas y tasas del historico de promedios publicados.")
+}
+
+anterior <- publicados |> filter(date == reference_date)
+
+if (nrow(anterior) != 1L) {
+  stop(paste("Falta el promedio publicado del", reference_date,
+             "- verificar el informe original antes de continuar."))
+}
+
+# Las variaciones generales se calculan sobre los valores publicados (2 decimales).
+current_summary <- current_summary |>
+  mutate(
+    buy = round(buy, 2),
+    sell = round(sell, 2),
+    lag_buy = anterior$buy,
+    lag_sell = anterior$sell,
+    lag_gap = lag_sell - lag_buy,
+    d_buy = buy - lag_buy,
+    d_sell = sell - lag_sell
+  )
+
+nuevo_publicado <- data.frame(
+  date = report_date, buy = current_summary$buy, sell = current_summary$sell
+)
+
+if (!all(is.finite(c(nuevo_publicado$buy, nuevo_publicado$sell))) ||
+    nuevo_publicado$buy <= 1 || nuevo_publicado$sell <= 1) {
+  stop("Los promedios del dia no son validos.")
+}
+
+# No modificar silenciosamente un promedio que ya fue publicado.
+existente <- publicados |> filter(date == report_date)
+if (nrow(existente) == 1L &&
+    (!isTRUE(all.equal(existente$buy, nuevo_publicado$buy)) ||
+     !isTRUE(all.equal(existente$sell, nuevo_publicado$sell)))) {
+  stop("Ya existe un promedio publicado distinto para esta fecha. Revisar antes de republicar.")
+}
+
+# Archivo temporal: render_report.R registra el promedio tras generar ambos informes.
+ruta_temporal <- Sys.getenv("SONDEO_PROMEDIO_TEMPORAL", unset = "")
+if (nzchar(ruta_temporal)) {
+  saveRDS(nuevo_publicado, ruta_temporal)
+}
 ```
 
 ```{r report_params}
@@ -112,7 +183,7 @@ current_date <- tibble::lst(
 )
 
 previous_date <- tibble::lst(
-  date = max(historico_bank$lag_date, na.rm = TRUE),
+  date = reference_date,
   year = year(date),
   mes  = month(date),
   label_mes = crear_mes(mes, "number_to_text") |> tolower(),
@@ -263,6 +334,6 @@ ac_tasas_to_table |>
 
 1- Este sondeo diario del mercado cambiario extrae automáticamente las tasas de compra y venta desde las páginas web oficiales de entidades financieras.
 
-2- Se utilizan promedios simples a lo largo del documento; solo la tasa de referencia del BCRD es una medida ponderada.
+2- Se utilizan promedios simples a lo largo del documento; solo la tasa de referencia del BCRD es una medida ponderada. Las variaciones generales de compra y venta se calculan respecto a los promedios publicados en el informe de referencia; las tablas comparan las tasas individuales.
 
 :::

@@ -6,27 +6,60 @@ on:
 
 name: Run Webscraping
 
+concurrency:
+  group: sondeo-diario-mercado-cambiario
+  cancel-in-progress: false
+
 jobs:
   webscraping:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        
+        with:
+          ref: main
+
+      # Verificar si ya existe un informe publicado hoy
+      - name: Verificar publicacion diaria
+        id: verificar
+        run: |
+          FECHA=$(TZ=America/Santo_Domingo date +%F)
+          ARCHIVO="data/historico_promedios_publicados.csv"
+
+          echo "Fecha actual: $FECHA"
+
+          test -r "$ARCHIVO"
+
+          if grep -q "^${FECHA}," "$ARCHIVO"; then
+            echo "publicado=true" >> "$GITHUB_OUTPUT"
+            echo "El informe de hoy ya fue publicado."
+            echo "Se omite la nueva ejecucion."
+          else
+            echo "publicado=false" >> "$GITHUB_OUTPUT"
+            echo "No existe un informe publicado hoy."
+            echo "Continuando con el webscraping."
+          fi
+
       - name: Set up Quarto
+        if: steps.verificar.outputs.publicado == 'false'
         uses: quarto-dev/quarto-actions/setup@v2
 
       - name: Extract R version from lockfile
+        if: steps.verificar.outputs.publicado == 'false'
         run: printf 'R_VERSION=%s\n' "$(jq --raw-output .R.Version renv.lock)" >> $GITHUB_ENV
 
       - name: Setup R
+        if: steps.verificar.outputs.publicado == 'false'
         uses: r-lib/actions/setup-r@v2
         with:
           r-version: ${{ env.R_VERSION }}
-          
+
       - name: Setup system dependencies
+        if: steps.verificar.outputs.publicado == 'false'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -37,6 +70,7 @@ jobs:
             libxml2-dev
 
       - name: Restore non-renv packages from cache
+        if: steps.verificar.outputs.publicado == 'false'
         uses: actions/cache@v3
         env:
           CACHE_KEY_NON_RENV: packages-${{ runner.arch }}-${{ runner.os }}-${{ env.R_VERSION }}-${{ hashFiles('renv.lock') }}
@@ -50,47 +84,55 @@ jobs:
             packages-${{ runner.arch }}-${{ runner.os }}-
 
       - name: Sync renv with lockfile
+        if: steps.verificar.outputs.publicado == 'false'
         shell: Rscript {0}
         run: |
           options(renv.config.cache.symlinks = FALSE)
           renv::restore(clean = TRUE)
-          
+
       - name: Setup Chrome and ChromeDriver
+        if: steps.verificar.outputs.publicado == 'false'
         run: |
-          # Update the apt key handling (newer approach)
           sudo apt-get update
           sudo apt-get install -y wget
-          
-          # Install Chrome using a more reliable method
+
           wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
           sudo apt-get install -y ./google-chrome-stable_current_amd64.deb
-          
-          # Verify Chrome installation
+
           google-chrome --version
-          
-          # Install ChromeDriver using webdriver package in R
+
           Rscript -e 'wdman::chrome()'
 
       - name: Webscrap infodolar
+        if: steps.verificar.outputs.publicado == 'false'
         run: |
           Rscript "scripts/get_infodolar.R"
 
       - name: Webscrap data
+        if: steps.verificar.outputs.publicado == 'false'
         run: |
           Rscript scripts/run_webscraping.R
 
       - name: Render report
+        if: steps.verificar.outputs.publicado == 'false'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           Rscript scripts/render_report.R
 
       - name: Commit results
+        if: steps.verificar.outputs.publicado == 'false'
         run: |
           git config --local user.email "actions@github.com"
           git config --local user.name "GitHub Actions"
+
           git add data docs 'Sondeo mercado cambiario.pdf'
-          git commit -m "Automatic update with GitHub actions" || echo "No changes to commit"
-          git push origin || echo "No changes to commit"
+
+          if git diff --cached --quiet; then
+            echo "No hay cambios para guardar."
+          else
+            git commit -m "Automatic update with GitHub actions"
+            git push origin main
+          fi
 
           

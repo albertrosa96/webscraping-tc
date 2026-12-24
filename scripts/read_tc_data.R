@@ -1,3 +1,4 @@
+
 box::use(
   stringr[str_detect],
   dplyr[filter, select, mutate, arrange, group_by, ungroup, rename, left_join],
@@ -90,6 +91,7 @@ update_daily_tasa <- function(date, target_bank, compra, venta) {
   }
   
   original_data <- readRDS(rds_file)
+
   bank_excluded <- original_data |>
     dplyr::filter(bank != target_bank)
   
@@ -112,3 +114,124 @@ update_daily_tasa <- function(date, target_bank, compra, venta) {
   readr::write_csv(historico_from_banks, "data/from_banks/_historico_from_banks.csv", na = "")
 }
 
+# ============================================================
+# COMPLETAR TASAS DEL 23 DE DICIEMBRE DE 2026
+# Para comparación del reporte del 24 de diciembre de 2026
+# ============================================================
+
+# Banco Lafise
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco Lafise",
+  compra = 59.15,
+  venta = 62.35
+)
+
+# Banesco
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banesco",
+  compra = 59.10,
+  venta = 62.35
+)
+
+# Scotiabank
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Scotiabank",
+  compra = 59.00,
+  venta = 62.35
+)
+
+# Banco Popular
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco Popular",
+  compra = 58.95,
+  venta = 62.30
+)
+
+# Promerica
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Promerica",
+  compra = 59.20,
+  venta = 62.25
+)
+
+# Banco Vimenca
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco Vimenca",
+  compra = 59.50,
+  venta = 62.25
+)
+
+# Banco Caribe
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco Caribe",
+  compra = 59.75,
+  venta = 62.25
+)
+
+# Banco Ademi
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco Ademi",
+  compra = 59.65,
+  venta = 62.15
+)
+
+# Banco BHD
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banco BHD",
+  compra = 58.80,
+  venta = 62.15
+)
+
+# Banreservas
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "Banreservas",
+  compra = 59.35,
+  venta = 62.15
+)
+
+# BDI
+update_daily_tasa(
+  date = "2026-12-23",
+  target_bank = "BDI",
+  compra = 59.75,
+  venta = 61.85
+)
+
+# ============================================================
+# VERIFICAR TASAS REGISTRADAS EN EL HISTÓRICO
+# ============================================================
+
+historico <- readRDS(
+  "data/from_banks/_historico_from_banks.rds"
+)
+
+historico |>
+  dplyr::filter(
+    date == as.Date("2026-12-23"),
+    bank %in% c(
+      "Banco Lafise",
+      "Banesco",
+      "Scotiabank",
+      "Banco Popular",
+      "Promerica",
+      "Banco Vimenca",
+      "Banco Caribe",
+      "Banco Ademi",
+      "Banco BHD",
+      "Banreservas",
+      "BDI"
+    )
+  ) |>
+  dplyr::select(date, bank, buy, sell) |>
+  dplyr::arrange(bank) |>
+  print(n = Inf)

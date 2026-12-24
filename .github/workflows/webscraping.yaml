@@ -1,8 +1,15 @@
+
 on:
   schedule:
     - cron: '0 9 * * *'
       timezone: 'America/Santo_Domingo'
   workflow_dispatch:
+    inputs:
+      forzar_actualizacion:
+        description: 'Volver a generar el informe de hoy'
+        required: false
+        type: boolean
+        default: false
 
 name: Run Webscraping
 
@@ -34,7 +41,11 @@ jobs:
 
           test -r "$ARCHIVO"
 
-          if grep -q "^${FECHA}," "$ARCHIVO"; then
+          if [ "${{ inputs.forzar_actualizacion }}" = "true" ]; then
+            echo "publicado=false" >> "$GITHUB_OUTPUT"
+            echo "Actualizacion manual forzada."
+            echo "Continuando con el webscraping."
+          elif grep -q "^${FECHA}," "$ARCHIVO"; then
             echo "publicado=true" >> "$GITHUB_OUTPUT"
             echo "El informe de hoy ya fue publicado."
             echo "Se omite la nueva ejecucion."
@@ -134,5 +145,3 @@ jobs:
             git commit -m "Automatic update with GitHub actions"
             git push origin main
           fi
-
-          

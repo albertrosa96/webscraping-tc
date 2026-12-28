@@ -13,7 +13,7 @@ format:
     anchor-sections: false
 ---
 
-```{r setup}
+```{r setup, include=FALSE}
 options(box.path = here::here())
 
 library(glue)
@@ -37,13 +37,13 @@ box::use(
 )
 ```
 
-```{r get_tc_spot}
+```{r get_tc_spot, include=FALSE}
 tc_spot <- get_tc_spot(frecuencia = "diaria") |> tail(1)
 holidays <- read.csv(here("data/holidays.csv")) |>
   mutate(across(everything(), ymd))
 ```
 
-```{r current_date_params, echo=FALSE}
+```{r current_date_params, include=FALSE}
 current_date <- today_in_dr()
 day_of_week <- lubridate::wday(current_date)
 benchmark_lag <- dplyr::case_when(
@@ -67,7 +67,7 @@ if (current_date %in% holidays$current_date) {
 ```
 
 
-```{r import_data_banks, echo=FALSE}
+```{r import_data_banks, include=FALSE}
 historico_bank <- read_tc_data("banks", benchmark_lag)
 
 current_data_banks <- historico_bank |>
@@ -78,7 +78,7 @@ current_data_banks <- historico_bank |>
   filter(lag_date == date - benchmark_lag)
 ```
 
-```{r import_data_infodolar}
+```{r import_data_infodolar, include=FALSE}
 historico_infodolar <- read_tc_data("infodolar", benchmark_lag)
 
 current_data_infodolar <- historico_infodolar |>
@@ -175,7 +175,7 @@ if (nzchar(ruta_temporal)) {
 }
 ```
 
-```{r report params}
+```{r report params, include=FALSE}
 current_date <- tibble::lst(
   date = max(historico_bank$date),
   year = year(date),

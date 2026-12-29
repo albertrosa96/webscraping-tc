@@ -44,7 +44,7 @@ get_tc_spot <- function(frecuencia = "mensual", average_or_fp = "average") {
   
   url <- paste0(
     "https://cdn.bancentral.gov.do/documents/estadisticas/",
-    "mercado-cambiario/documents/TASA_DOLAR_REFERENCIA_MC.xlsx?v=1797601495090"
+    "mercado-cambiario/documents/TASA_DOLAR_REFERENCIA_MC.xlsx?v=", sprintf("%.0f", as.numeric(Sys.time()) * 1000)
   )
   
   path <- tempfile(pattern = "", fileext = ".xlsx")

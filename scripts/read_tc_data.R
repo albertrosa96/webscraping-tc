@@ -216,4 +216,4 @@ corregir_tasas_23 <- function() {
     print(n = Inf)
 }
 
-corregir_tasas_23()
+# corregir_tasas_23()

@@ -30,6 +30,20 @@ infodolar <- table[[1]] |>
   )
 
 
+# Normalizar nombres de entidades de Infodolar
+options(box.path = here::here())
+box::use(scripts/equivalencias_banks_infodolar[entidades_infodolar])
+
+catalogo <- entidades_infodolar$entidad
+incorrectos <- !is.na(infodolar$entidad) & !infodolar$entidad %in% catalogo
+
+if (any(incorrectos)) {
+  nombres <- iconv(enc2utf8(infodolar$entidad[incorrectos]), from = "UTF-8", to = "latin1")
+  Encoding(nombres) <- "UTF-8"
+  validos <- !is.na(nombres) & validUTF8(nombres) & nombres %in% catalogo
+  infodolar$entidad[which(incorrectos)[validos]] <- nombres[validos]
+}
+
 csv_file <- glue("data/infodolar/csv/{today}.csv")
 rds_file <- glue("data/infodolar/rds/{today}.rds")
 
